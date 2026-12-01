@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qui a dit ça ?</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE everyday, playful but clear: a quick class game on phones
+   IDEA speech bubbles to pin on nine name badges, like a matching board
+   PICTURE the board itself: a stack of bubbles and a 3x3 grid of role badges by family
+   COLOUR royal blue dominant, sun yellow for the selected bubble, coral/mint for families, marine ink
+   TYPE Outfit for titles and badges + Inter for text
+   LAYOUT bubbles left, badges right on a laptop; on a phone bubbles on top, badges below */
+:root{color-scheme:light dark;--bg:light-dark(#F4F6FD,#0B1B3F);--card:light-dark(#FFFFFF,#13285A);--ink:light-dark(#0B1B3F,#EEF2FF);--soft:light-dark(#4A5878,#B9C4E2);--line:light-dark(#D6DEF5,#24407F);--blue:#2B59C3;--blueL:light-dark(#EEF2FF,#1B3570);--sun:#FFC23D;--coral:#FF6B57;--mint:#18C29C;--ok:light-dark(#0E8F6F,#3FE0B8);--ko:light-dark(#D23A26,#FF8B7A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip}
+.top{background:var(--blue);color:#fff;padding:26px max(5vw,16px) 30px}
+.top>div{max-width:1180px;margin:0 auto}
+.top h1{font:800 clamp(28px,5vw,42px)/1.05 Outfit,Arial,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.top p{margin:0;color:#DCE5FF;max-width:62ch}
+.wrap{max-width:1180px;margin:0 auto;padding:22px max(4vw,16px) 48px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:22px;align-items:start}
+h2{font:700 20px Outfit,sans-serif;margin:0 0 10px}
+.pool{display:flex;flex-direction:column;gap:10px;min-height:80px;background:var(--blueL);border-radius:20px;padding:14px}
+.pool.empty::after{content:"Toutes les répliques sont placées.";color:var(--soft);font-size:15px;padding:8px}
+.q{position:relative;background:var(--card);border:2px solid var(--line);border-radius:18px 18px 18px 6px;padding:12px 14px;font-size:15px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;transition:border-color .15s,background .15s}
+.q:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.q.sel{border-color:var(--sun);background:light-dark(#FFF6DF,#3A3420)}
+.q.ghost{position:fixed;z-index:50;pointer-events:none;box-shadow:0 12px 30px rgba(11,27,63,.3);opacity:.95}
+.q.drag{opacity:.35}
+.fams{display:grid;gap:14px}
+.fam h3{font:600 14px Inter,sans-serif;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.fam h3 i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.slot{background:var(--card);border:2px dashed var(--line);border-radius:16px;padding:10px;min-height:118px;display:flex;flex-direction:column;gap:8px;cursor:pointer;transition:border-color .15s,background .15s}
+.slot.over,.slot.target{border-color:var(--blue);background:var(--blueL)}
+.slot b{font:800 16px Outfit,sans-serif;display:flex;align-items:center;gap:6px}
+.slot b::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.slot .q{font-size:14px;padding:8px 10px;border-radius:12px 12px 12px 4px}
+.slot.ok{border-style:solid;border-color:var(--ok)}
+.slot.ko{border-style:solid;border-color:var(--ko)}
+.verdict{font-size:13px;font-weight:600}
+.slot.ok .verdict{color:var(--ok)}.slot.ko .verdict{color:var(--ko)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;background:var(--card);border-radius:18px;padding:14px 16px}
+.score{font:800 26px Outfit,sans-serif}
+.score small{font:500 15px Inter,sans-serif;color:var(--soft)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{min-height:48px;padding:0 22px;border-radius:24px;border:0;font:700 16px Outfit,sans-serif;cursor:pointer}
+.btn.pri{background:var(--blue);color:#fff}.btn.pri:disabled{background:var(--line);color:var(--soft);cursor:default}
+.btn.sec{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.corr{margin-top:18px;background:var(--card);border-radius:18px;padding:16px 18px}
+.corr ol{margin:0;padding-left:1.3em}
+.corr li{margin:6px 0}
+.corr li b{color:var(--blue)}
+:root[data-theme=dark] .corr li b{color:#8FB0FF}
+.help{font-size:14px;color:var(--soft);margin:8px 0 0}
+@media(max-width:820px){.board{grid-template-columns:minmax(0,1fr)}.pool{position:sticky;top:0;z-index:5;max-height:42vh;overflow:auto}}
+@media(max-width:420px){.row{gap:6px}.slot{padding:8px;min-height:104px}.slot b{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div><h1>Qui a dit ça ?</h1>
+<p>Neuf répliques, neuf rôles en équipe. Glissez chaque réplique sur le rôle qui la prononcerait, ou touchez une réplique puis un rôle.</p></div></header>
+<main class="wrap">
+<div class="board">
+<section><h2>Les répliques</h2><div class="pool" id="pool" aria-label="Répliques à placer"></div>
+<p class="help">Pour déplacer une réplique déjà posée, touchez-la puis touchez un autre rôle, ou la zone des répliques.</p></section>
+<section><h2>Les rôles</h2><div class="fams" id="fams"></div></section>
+</div>
+<div class="bar"><div class="score" id="score">0 <small>/ 9 répliques placées</small></div>
+<div class="btns"><button class="btn sec" id="reset" type="button">Recommencer</button><button class="btn pri" id="check" type="button" disabled>Valider</button></div></div>
+<div id="corr"></div>
+</main>
+<script>
+{
+const ROLES=[["CON","Concepteur","r"],["PRI","Priseur","r"],["EXP","Expert","r"],["ORG","Organisateur","a"],["PRP","Propulseur","a"],["PER","Perfectionneur","a"],["PRM","Promoteur","l"],["COO","Coordinateur","l"],["SOU","Soutien","l"]];
+const FAM={r:["Réflexion","#2B59C3"],a:["Action","#FF6B57"],l:["Relation","#18C29C"]};
+const Q=[["PRP","« On a assez parlé, on y va ! On ne va pas y passer la journée. »"],["CON","« Et si on faisait exactement l'inverse ? J'ai une idée un peu folle… »"],["PER","« Il reste une coquille page 12, et personne n'a vérifié les chiffres du tableau. »"],["SOU","« Je sens que ça tire entre vous deux… On fait une pause et on s'écoute ? »"],["ORG","« Concrètement : qui fait quoi, et pour quand ? »"],["PRM","« J'ai un contact qui a déjà fait ça dans sa boîte, je l'appelle ! »"],["COO","« Rappelons notre objectif. On a deux options sur la table, on tranche. »"],["PRI","« Avant de foncer, regardons froidement les risques de chaque option. »"],["EXP","« Techniquement, ça ne tiendra pas. J'ai déjà travaillé là-dessus, il faut… »"]];
+const name=k=>ROLES.find(r=>r[0]===k)[1];
+let place={},order=[],sel=null,checked=false;
+const pool=document.getElementById("pool"),fams=document.getElementById("fams"),score=document.getElementById("score"),btnC=document.getElementById("check"),corr=document.getElementById("corr");
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function init(){place={};order=shuffle(Q.map((_,i)=>i));sel=null;checked=false;corr.innerHTML="";render()}
+const bubble=i=>`<div class="q${sel===i?" sel":""}" tabindex="0" role="button" data-q="${i}" aria-pressed="${sel===i}">${Q[i][1]}</div>`;
+function render(){
+  const placed=new Set(Object.values(place));
+  const left=order.filter(i=>!placed.has(i));
+  pool.innerHTML=left.map(bubble).join("");pool.classList.toggle("empty",!left.length);
+  fams.innerHTML=Object.keys(FAM).map(f=>`<div class="fam"><h3><i style="background:${FAM[f][1]}"></i>${FAM[f][0]}</h3><div class="row">${ROLES.filter(r=>r[2]===f).map(r=>{
+    const q=place[r[0]],st=checked&&q!=null?(Q[q][0]===r[0]?"ok":"ko"):"";
+    return `<div class="slot ${st}${sel!=null&&!checked?" target":""}" data-r="${r[0]}" style="--c:${FAM[f][1]}" tabindex="0" role="button" aria-label="Rôle ${r[1]}"><b>${r[1]}</b>${q!=null?bubble(q):""}${st?`<span class="verdict">${st==="ok"?"Juste":"Non : c'est le "+name(Q[q][0])}</span>`:""}</div>`}).join("")}</div></div>`).join("");
+  const n=Object.keys(place).length;
+  if(checked){const good=Object.entries(place).filter(([r,q])=>Q[q][0]===r).length;score.innerHTML=`${good} <small>/ 9 bonnes réponses</small>`}
+  else score.innerHTML=`${n} <small>/ 9 répliques placées</small>`;
+  btnC.disabled=checked||n<9;
+}
+function drop(q,r){
+  if(checked)return;
+  for(const k in place)if(place[k]===q)delete place[k];
+  if(r)place[r]=q;
+  sel=null;render();
+}
+function check(){
+  checked=true;render();
+  corr.innerHTML=`<div class="corr"><h2>La correction</h2><ol>${Q.map(q=>`<li><b>${name(q[0])}</b> : ${q[1]}</li>`).join("")}</ol></div>`;
+  corr.scrollIntoView({behavior:"smooth",block:"start"});
+}
+/* tap / keyboard selection */
+document.addEventListener("click",e=>{
+  if(drag.moved){drag.moved=false;return}
+  const q=e.target.closest(".q"),s=e.target.closest(".slot"),p=e.target.closest("#pool");
+  if(checked)return;
+  if(q&&!(s&&sel!=null&&+q.dataset.q!==sel)){const i=+q.dataset.q;sel=sel===i?null:i;render();return}
+  if(s&&sel!=null){drop(sel,s.dataset.r);return}
+  if(p&&sel!=null){drop(sel,null)}
+});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".q,.slot")){e.preventDefault();e.target.click()}});
+/* pointer drag */
+const drag={i:null,g:null,x0:0,y0:0,moved:false,src:null};
+document.addEventListener("pointerdown",e=>{
+  const q=e.target.closest(".q");if(!q||checked||e.button>0)return;
+  drag.i=+q.dataset.q;drag.src=q;drag.x0=e.clientX;drag.y0=e.clientY;drag.moved=false;
+});
+document.addEventListener("pointermove",e=>{
+  if(drag.i==null)return;
+  const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
+  if(!drag.g){if(Math.hypot(dx,dy)<8)return;
+    const r=drag.src.getBoundingClientRect();drag.g=drag.src.cloneNode(true);drag.g.classList.add("ghost");drag.g.style.width=r.width+"px";drag.ox=drag.x0-r.left;drag.oy=drag.y0-r.top;document.body.appendChild(drag.g);drag.src.classList.add("drag");drag.moved=true}
+  drag.g.style.left=e.clientX-drag.ox+"px";drag.g.style.top=e.clientY-drag.oy+"px";
+  document.querySelectorAll(".slot.over").forEach(s=>s.classList.remove("over"));
+  const t=document.elementFromPoint(e.clientX,e.clientY);const s=t&&t.closest(".slot");if(s)s.classList.add("over");
+  e.preventDefault();
+},{passive:false});
+document.addEventListener("pointerup",e=>{
+  if(drag.i==null)return;
+  if(drag.g){const t=document.elementFromPoint(e.clientX,e.clientY);const s=t&&t.closest(".slot"),p=t&&t.closest("#pool");drag.g.remove();drag.g=null;
+    if(s)drop(drag.i,s.dataset.r);else if(p)drop(drag.i,null);else render()}
+  drag.i=null;
+});
+document.addEventListener("pointercancel",()=>{if(drag.g){drag.g.remove();drag.g=null;render()}drag.i=null});
+btnC.addEventListener("click",check);
+document.getElementById("reset").addEventListener("click",()=>{init();window.scrollTo({top:0})});
+init();
+}
+</script>
+</body>
+</html>
